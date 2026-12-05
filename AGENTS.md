@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Context for AI assistants (Claude Code, claude.ai chats) working on this repo.
 Chats and Claude Code do not share conversation history: this file is the shared
@@ -72,7 +72,7 @@ Shadowrocket CA trusted). [README.md](README.md) lists every module's raw URL as
 ## Repository layout
 
 ```
-CLAUDE.md                          this file
+AGENTS.md                          this file
 README.md                          install links (raw .sgmodule URLs) for every module
 Avito/avito.sgmodule               Avito module
 Avito/Script/avito.js              Avito response script

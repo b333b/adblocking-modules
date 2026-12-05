@@ -30,4 +30,4 @@ After an update, refresh the module in Shadowrocket, then force-quit and relaunc
 - Yandex Go doesn't remove Lavka ads: Shadowrocket can't decrypt Lavka.
 - `Ozon/Script/ozon-bank-debug.js` is for troubleshooting and isn't loaded by any module. When enabled, it serves captured personal data (name, email, phone, card ids) on unauthenticated `finance.ozon.ru/__dump` pages. Turn it off when done.
 
-Technical notes: [CLAUDE.md](CLAUDE.md).
+Technical notes: [AGENTS.md](AGENTS.md).
