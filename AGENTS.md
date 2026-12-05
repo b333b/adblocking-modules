@@ -1,13 +1,11 @@
 # AGENTS.md
 
-Context for AI assistants (Claude Code, claude.ai chats) working on this repo.
-Chats and Claude Code do not share conversation history: this file is the shared
-memory. Update it after any meaningful change. The repo is public, so keep
-personal data out of it. Since 2026-10-31 Claude Code also writes and debugs the modules
-(not only imports uploads from chats) and maintains the repo.
+Context for AI assistants working on this repo.
+Update it after any meaningful change. The repo is public, so keep
+personal data out of it. 
 
 This repo merges the former `avito-adblocking-module`, `ozon-adblocking-module` and
-`yandex-adblocking-module` repos (now permanently removed). Their CLAUDE.md files are combined below,
+`yandex-adblocking-module` repos (now permanently removed). Their AGENTS.md files are combined below,
 one top-level section per app.
 
 ## Contents
