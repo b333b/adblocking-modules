@@ -41,7 +41,7 @@ App-specific notes: [Ozon](#ozon-privacy-rules), [Yandex Go captures](#go-captur
 ## Modules at a glance
 
 Install in Shadowrocket → Config → Modules → + → paste the module URL (HTTPS decryption on,
-Shadowrocket CA trusted). [README.md](README.md) lists every module's raw URL as a link; add new modules there too. Install links use the form `https://raw.githubusercontent.com/b333b/adblocking-modules/refs/heads/main/<Vendor>/<module>.sgmodule`
+Shadowrocket CA trusted). [README.md](README.md) and [README_ru.md](README_ru.md) list every module's raw URL. Keep both lists in sync when adding modules. Install links use the form `https://raw.githubusercontent.com/b333b/adblocking-modules/refs/heads/main/<Vendor>/<module>.sgmodule`
 
 | App | iOS bundle | Module | Script(s) | Script entries | MITM hosts |
 |---|---|---|---|---|---|
@@ -72,6 +72,7 @@ Shadowrocket CA trusted). [README.md](README.md) lists every module's raw URL as
 ```
 AGENTS.md                          this file
 README.md                          install links (raw .sgmodule URLs) for every module
+README_ru.md                       Russian translation of README.md
 Avito/avito.sgmodule               Avito module
 Avito/Script/avito.js              Avito response script
 Megafon/megafon.sgmodule           MegaFon module (settings in #!arguments)

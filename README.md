@@ -1,3 +1,5 @@
+[🇷🇺](README_ru.md)
+
 # adblocking-modules
 
 Shadowrocket modules that remove ads, promo and tracking from Russian iOS apps.
