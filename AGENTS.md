@@ -47,7 +47,7 @@ Shadowrocket CA trusted). [README.md](README.md) and [README_ru.md](README_ru.md
 |---|---|---|---|---|---|
 | Avito | `online.anero.app` | [`Avito/avito.sgmodule`](Avito/avito.sgmodule) | [`Avito/Script/avito.js`](Avito/Script/avito.js) | `avito-ads` | `app.avito.ru`, `www.avito.ru`, `stats.avito.ru` |
 | MegaFon | — | [`Megafon/megafon.sgmodule`](Megafon/megafon.sgmodule) | [`Megafon/Script/megafon.js`](Megafon/Script/megafon.js); rule set [`Megafon/Rules/analytics-true.list`](Megafon/Rules/analytics-true.list) | `megafon` (API JSON), `megafon-page` (page + VPN chunk) | `api.megafon.ru`, `lk.megafon.ru`, `api.inappstory.ru` |
-| Ozon Bank | `ru.ozon.fintech.finance` | [`Ozon/ozon-bank.sgmodule`](Ozon/ozon-bank.sgmodule) | [`Ozon/Script/ozon-bank.js`](Ozon/Script/ozon-bank.js) (clean), [`Ozon/Script/ozon-bank-debug.js`](Ozon/Script/ozon-bank-debug.js) (debug, not loaded by default) | `ozon-bank-page`, `-main`, `-loyalty`, `-list` | `finance.ozon.ru` |
+| Ozon Bank | `ru.ozon.fintech.finance` | [`Ozon/ozon-bank.sgmodule`](Ozon/ozon-bank.sgmodule) | [`Ozon/Script/ozon-bank.js`](Ozon/Script/ozon-bank.js) (clean), [`Ozon/Script/ozon-bank-debug.js`](Ozon/Script/ozon-bank-debug.js) (debug, not loaded by default) | `ozon-bank-page`, `-main`, `-loyalty`, `-list`, `-history` | `finance.ozon.ru` |
 | Ozon Marketplace | — | [`Ozon/ozon-marketplace.sgmodule`](Ozon/ozon-marketplace.sgmodule) | [`Ozon/Script/ozon-marketplace.js`](Ozon/Script/ozon-marketplace.js) | `ozon-mp-composer` | `api.ozon.ru`, with `skip-server-cert-verify = true` ([why](#ozon-hosts-that-must-not-be-decrypted)) |
 | Ozon MITM exclusions | — | [`Ozon/ozon-mitm-exclude.sgmodule`](Ozon/ozon-mitm-exclude.sgmodule) | none | none | excludes `api.finance.ozon.ru`, `check.bank.ozon.ru` from decryption |
 | Yandex Maps | `ru.yandex.traffic` | [`Yandex/yandex-maps.sgmodule`](Yandex/yandex-maps.sgmodule) | [`Yandex/Script/yandex-maps.js`](Yandex/Script/yandex-maps.js) | `yandex-maps` (binary), `yandex-maps-json` | `proxy.mob.maps.yandex.net`, `geointernal.mob.maps.yandex.net`, `avatars.mds.yandex.net`, `yandex.ru`, `egw.home-gateway.plus.yandex.net`, `app.tanker.yandex.net`, `mobile-maps-common.s3.yandex.net` |
@@ -660,7 +660,8 @@ Key structures:
 | Block | Handled by | Setting |
 | --- | --- | --- |
 | Banner carousel | page: empty the `MFPromoBanners*@promo` rendered body + `banners`/`creatives` in the page data + CSS `[data-testid="banners-on-main"]` (the carousel container); widget tree: `MARKETING_BANNER_SLIDER` → `data: null`; `banners/list` → empty arrays | `carousel` |
-| Banner in operations history | `MARKETING_LAST_OPERATIONS_BANNER` → `data: null` | `operations_banner` |
+| Banner in the Home preview | `MARKETING_LAST_OPERATIONS_BANNER` → `data: null` | `operations_banner` |
+| «Бесплатная карта» after tapping «Все» | `MFOperationsHistory`: remove only the matching `config.title` from the history promo slot | `operations_banner` |
 | "Карта с выгодой…" / "Заказать бесплатно" | page: empty `MFCardState@ca-traffic` body in **both** copies + CSS `[data-testid="order-plastic-v1"]` | `card_offer` |
 | "Ozon Карта в корзине" | same module: CSS `[data-testid="plastic-in-cart"]` | `card_offer` |
 | The whole card-state slot (card offer, "Ozon Карта в корзине", order-card prompts) | CSS `[data-testid="mfe-card-state"]` (the ca-traffic slot) | `card_offer` |
@@ -681,14 +682,20 @@ Only clear `MAIN_ACCOUNT_ACTIONS` for `ORDER_CARD`. The December home layout als
 `ATTRACT_BANNER` with `data.meta.orderPlasticBanner` (`card_offer`). `trimHome` filters the
 home widget list under `data.mainPage` or `ctx.frontendFacade.GetMainPage.data.mainPage`.
 It keeps the `PFM_LOYALTY_ROW` and its `PFM_ANALYTICS` expenses/income tile. Removing the
-recent operations preview also hides its “Все” shortcut; no history endpoint is intercepted.
+recent operations preview also hides its “Все” shortcut.
+
+`ozon-bank-history` matches only `/apps/pfm/_mf/info/MFOperationsHistory`, not the transaction,
+category or account APIs. The embedded `MFPromoBannersOperationHistoryPage@promo` widget uses
+`ListBannersOperationHistoryPage.data.bannersV2.getHighestPriorityBanners.banners`.
+Locate the array by key path, not serialized content. Preserve raw retained entries and
+leave the original response alone if the target list is missing or ambiguous.
 Replay covered full and partial JSON responses, not a cold-start HTML page or device rendering.
 
 ### Ozon Bank: module settings
 
-The module declares `#!arguments` (with `#!arguments-desc`). All four `[Script]` lines pass the
+The module declares `#!arguments` (with `#!arguments-desc`). All five `[Script]` lines pass the
 same argument to the script, as `key:value` pairs joined with `&` (never commas, see
-[Shadowrocket reference](#shadowrocket-reference)); keep the four identical:
+[Shadowrocket reference](#shadowrocket-reference)); keep the five identical:
 
 ```
 argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{{{operations_banner}}}&new_product:{{{new_product}}}&order_card:{{{order_card}}}&loyalty_promos:{{{loyalty_promos}}}&carrot:{{{carrot}}}&cashback_tile:{{{cashback_tile}}}&recent_operations:{{{recent_operations}}}
@@ -698,7 +705,7 @@ argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{
 | --- | --- | --- |
 | `carousel` | `true` | banner carousel: page body and data, `MARKETING_BANNER_SLIDER`, `banners/list`, CSS `banners-on-main` |
 | `card_offer` | `true` | `MFCardState@ca-traffic` body emptied; CSS `mfe-card-state`, `order-plastic-v1`, `plastic-in-cart` |
-| `operations_banner` | `true` | `MARKETING_LAST_OPERATIONS_BANNER` |
+| `operations_banner` | `true` | Home preview banner and «Бесплатная карта» in full history |
 | `new_product` | `true` | `NEW_PRODUCT_BUTTON`, CSS `new-product-block` |
 | `order_card` | `true` | `MAIN_ACCOUNT_ACTIONS` (order-card section next to the cards) |
 | `loyalty_promos` | `true` | "Выгода" promo collections in `MFBonuses`, CSS `priority-banner` |

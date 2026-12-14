@@ -1,10 +1,11 @@
-// Last edited: 2026-12-14 16:40 MSK
+// Last edited: 2026-12-14 16:59 MSK
 // Ozon Bank: remove promotions and optionally hide home-screen previews.
 // Handles every place they arrive:
 //   1. /m/lk/main                          the rendered banner markup and the banner data in the page
 //   2. apps/main/_mf/info/MFEMainMobile    the banner widgets in the main-screen data
 //   3. apps/promo/api/banners/list         the banner query
 //   4. apps/loyalty/_mf/info/MFBonuses     the promo collections of the "Выгода" screen
+//   5. apps/pfm/_mf/info/MFOperationsHistory   free-card offer above the history list
 // Caching headers are stripped so the changes apply on every launch.
 // Settings arrive from the module as `key:value` pairs joined with &, e.g.
 //   argument=carousel:true&card_offer:true&cashback_tile:true&recent_operations:true
@@ -226,13 +227,58 @@ function emptyBannerLists(node) {
   }
 }
 
+// Walk the already validated JSON by key. Keep original item text (including large IDs)
+// and ignore brackets and commas inside strings. Never search by banner content.
+function hideHistoryOffer(root, text) {
+  const path = ['ctx', 'pageContext', '__widget_data__', 'MFPromoBannersOperationHistoryPage@promo',
+    'data', 'ctx', 'frontendFacade', 'ListBannersOperationHistoryPage', 'data', 'bannersV2',
+    'getHighestPriorityBanners', 'banners'];
+  const banners = path.reduce((node, key) => node && node[key], root);
+  if (!Array.isArray(banners)) return text;
+  const drop = banners.map((banner) => {
+    if (!banner || typeof banner.config !== 'string') return false;
+    try { const config = JSON.parse(banner.config); return config && config.title === 'Бесплатная карта'; }
+    catch (e) { return false; }
+  });
+  if (!drop.some(Boolean)) return text;
+
+  const tokens = /"(?:\\.|[^"\\])*"(?:\s*:)?|[{}\[\],]/g;
+  const stack = [], items = [];
+  let match, key = null, start = -1, end = -1, itemStart = -1;
+  while ((match = tokens.exec(text))) {
+    const token = match[0];
+    if (token[0] === '"') {
+      key = token.endsWith(':') ? JSON.parse(token.slice(0, -1)) : null;
+    } else if (token === '{' || token === '[') {
+      stack.push(key);
+      key = null;
+      if (token === '[' && stack.length === path.length + 1 && path.every((k, i) => stack[i + 1] === k)) {
+        if (start !== -1) return text;
+        start = itemStart = tokens.lastIndex;
+      }
+    } else {
+      if (start !== -1 && end === -1 && stack.length === path.length + 1) {
+        items.push(text.slice(itemStart, match.index));
+        itemStart = tokens.lastIndex;
+        if (token === ']') end = match.index;
+      }
+      if (token !== ',') stack.pop();
+      key = null;
+    }
+  }
+  if (end === -1 || items.length !== drop.length) return text;
+  return text.slice(0, start) + items.filter((_, i) => !drop[i]).join(',') + text.slice(end);
+}
+
 const url = $request.url.split('?')[0];
 const body = $response.body || '';
 let data = null;
 try { data = JSON.parse(body); } catch (e) {}
 
 let out = body;
-if (data && typeof data === 'object') {
+if (url === 'https://finance.ozon.ru/apps/pfm/_mf/info/MFOperationsHistory') {
+  if (data && on('operations_banner')) out = hideHistoryOffer(data, body);
+} else if (data && typeof data === 'object') {
   if (/banners\/list/.test(url)) { if (on('carousel')) emptyBannerLists(data); }
   else if (/apps\/loyalty\/_mf\/info\//.test(url)) { if (on('loyalty_promos')) emptyArraysUnder(data, LOYALTY_KEYS, false); }
   else if (/^https:\/\/finance\.ozon\.ru\/apps\/main\/(?:_mf\/info\/MFEMainMobile|api\/(?:mainPage|updateMainPage))$/.test(url)) {
