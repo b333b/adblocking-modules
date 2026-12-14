@@ -677,8 +677,12 @@ Module script entries: `ozon-bank-page` (`/m/lk/main`), `ozon-bank-main`
 (`MFEMainMobile`, `api/mainPage`, `api/updateMainPage`), `ozon-bank-loyalty` (`MFBonuses`),
 `ozon-bank-list` (`banners/list`). They were named `ozon-banners-*` before October 2026.
 
-`MAIN_ACCOUNT_ACTIONS` is named for actions in general; if Ozon ever puts something useful
-there, narrow the script to clear `actionButton` only when its `type` is `ORDER_CARD`.
+Only clear `MAIN_ACCOUNT_ACTIONS` for `ORDER_CARD`. The December home layout also has an
+`ATTRACT_BANNER` with `data.meta.orderPlasticBanner` (`card_offer`). `trimHome` filters the
+home widget list under `data.mainPage` or `ctx.frontendFacade.GetMainPage.data.mainPage`.
+It keeps the `PFM_LOYALTY_ROW` and its `PFM_ANALYTICS` expenses/income tile. Removing the
+recent operations preview also hides its “Все” shortcut; no history endpoint is intercepted.
+Replay covered full and partial JSON responses, not a cold-start HTML page or device rendering.
 
 ### Ozon Bank: module settings
 
@@ -687,7 +691,7 @@ same argument to the script, as `key:value` pairs joined with `&` (never commas,
 [Shadowrocket reference](#shadowrocket-reference)); keep the four identical:
 
 ```
-argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{{{operations_banner}}}&new_product:{{{new_product}}}&order_card:{{{order_card}}}&loyalty_promos:{{{loyalty_promos}}}
+argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{{{operations_banner}}}&new_product:{{{new_product}}}&order_card:{{{order_card}}}&loyalty_promos:{{{loyalty_promos}}}&carrot:{{{carrot}}}&cashback_tile:{{{cashback_tile}}}&recent_operations:{{{recent_operations}}}
 ```
 
 | Setting | Default | Effect when `true` |
@@ -698,7 +702,11 @@ argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{
 | `new_product` | `true` | `NEW_PRODUCT_BUTTON`, CSS `new-product-block` |
 | `order_card` | `true` | `MAIN_ACCOUNT_ACTIONS` (order-card section next to the cards) |
 | `loyalty_promos` | `true` | "Выгода" promo collections in `MFBonuses`, CSS `priority-banner` |
+| `carrot` | `true` | `CARROT_ACCOUNT_PROMO` on Home |
+| `cashback_tile` | `true` | `HALF_ROW_LOYALTY_WIDGET_V2` only beside a populated expenses tile |
+| `recent_operations` | `true` | `LAST_OPERATIONS` home preview, including its banner and history shortcut |
 
+- `cashback_tile` and `recent_operations` require an explicit on value from the module; older module versions keep these previews.
 - A switch is off only when its value is `false`, `0`, `no`, `off` or empty. A missing key or an
   unsubstituted placeholder counts as on, so a broken argument falls back to the defaults. Check
   the argument first if turning a switch off has no effect.

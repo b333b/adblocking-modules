@@ -1,5 +1,5 @@
-// Last edited: 2026-10-26 20:11 MSK
-// Ozon Bank: removes the banner carousel and the card offer from the main screen.
+// Last edited: 2026-12-14 16:40 MSK
+// Ozon Bank: remove promotions and optionally hide home-screen previews.
 // Handles every place they arrive:
 //   1. /m/lk/main                          the rendered banner markup and the banner data in the page
 //   2. apps/main/_mf/info/MFEMainMobile    the banner widgets in the main-screen data
@@ -7,7 +7,7 @@
 //   4. apps/loyalty/_mf/info/MFBonuses     the promo collections of the "Выгода" screen
 // Caching headers are stripped so the changes apply on every launch.
 // Settings arrive from the module as `key:value` pairs joined with &, e.g.
-//   argument=carousel:true&card_offer:true&operations_banner:true&new_product:true&order_card:true&loyalty_promos:true
+//   argument=carousel:true&card_offer:true&cashback_tile:true&recent_operations:true
 // Commas are what Shadowrocket uses to separate the parameters of a script line, so the
 // argument must never contain one. A JSON object and a legacy "+"-joined list of widget
 // type names are still accepted.
@@ -185,11 +185,33 @@ function emptyArraysUnder(node, keys, inside) {
   }
 }
 
-// 2. Main-screen data: the listed widget types arrive with no data, the state the app uses for empty widgets.
+// 2. Only trim the home layout. Never filter transactions, or drop the row holding expenses.
+// Require explicit switches for functional previews so older module installs keep them.
+function trimHome(root) {
+  const facade = root.ctx && root.ctx.frontendFacade;
+  const payload = (facade && facade.GetMainPage) || root;
+  const page = payload.data && payload.data.mainPage;
+  if (!page || !Array.isArray(page.widgets)) return;
+  const enabled = (key) => S && /^(true|1|yes|on)$/i.test(String(S[key]));
+  page.widgets = page.widgets.filter((w) => {
+    if (!w || !w.data) return true;
+    if (w.type === 'ATTRACT_BANNER' && on('card_offer') && w.data.meta && w.data.meta.orderPlasticBanner) return false;
+    if (w.type === 'CARROT_ACCOUNT_PROMO' && on('carrot')) return false;
+    if (w.type === 'LAST_OPERATIONS' && enabled('recent_operations')) return false;
+    if (w.type === 'PFM_LOYALTY_ROW' && enabled('cashback_tile') && Array.isArray(w.widgets) &&
+        w.widgets.some((child) => child && child.type === 'PFM_ANALYTICS' && child.data)) {
+      w.widgets = w.widgets.filter((child) => !child || child.type !== 'HALF_ROW_LOYALTY_WIDGET_V2');
+    }
+    return true;
+  });
+}
+
+// Existing widgets use the app's empty-data state.
 function hideWidgets(node) {
   if (Array.isArray(node)) { node.forEach(hideWidgets); return; }
   if (!node || typeof node !== 'object') return;
-  if (typeof node.type === 'string' && TYPES.includes(node.type) && node.data !== null) node.data = null;
+  if (TYPES.includes(node.type) && node.data && (legacyTypes.length || node.type !== 'MAIN_ACCOUNT_ACTIONS' ||
+      (node.data.actionButton && node.data.actionButton.type === 'ORDER_CARD'))) node.data = null;
   for (const k of Object.keys(node)) hideWidgets(node[k]);
 }
 
@@ -204,7 +226,7 @@ function emptyBannerLists(node) {
   }
 }
 
-const url = $request.url;
+const url = $request.url.split('?')[0];
 const body = $response.body || '';
 let data = null;
 try { data = JSON.parse(body); } catch (e) {}
@@ -213,7 +235,10 @@ let out = body;
 if (data && typeof data === 'object') {
   if (/banners\/list/.test(url)) { if (on('carousel')) emptyBannerLists(data); }
   else if (/apps\/loyalty\/_mf\/info\//.test(url)) { if (on('loyalty_promos')) emptyArraysUnder(data, LOYALTY_KEYS, false); }
-  else if (TYPES.length) hideWidgets(data);
+  else if (/^https:\/\/finance\.ozon\.ru\/apps\/main\/(?:_mf\/info\/MFEMainMobile|api\/(?:mainPage|updateMainPage))$/.test(url)) {
+    if (!legacyTypes.length) trimHome(data);
+    if (TYPES.length) hideWidgets(data);
+  }
   out = JSON.stringify(data);
 } else if (/\/m\/lk\//.test(url) && body) {
   let page = body;
