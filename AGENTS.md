@@ -704,7 +704,7 @@ argument=carousel:{{{carousel}}}&card_offer:{{{card_offer}}}&operations_banner:{
 | `loyalty_promos` | `true` | "Выгода" promo collections in `MFBonuses`, CSS `priority-banner` |
 | `carrot` | `true` | `CARROT_ACCOUNT_PROMO` on Home |
 | `cashback_tile` | `true` | `HALF_ROW_LOYALTY_WIDGET_V2` only beside a populated expenses tile |
-| `recent_operations` | `true` | `LAST_OPERATIONS` home preview, including its banner and history shortcut |
+| `recent_operations` | `false` | Hide `LAST_OPERATIONS` and its history shortcut. By default keep both and hide only the ad via `operations_banner`. |
 
 - `cashback_tile` and `recent_operations` require an explicit on value from the module; older module versions keep these previews.
 - A switch is off only when its value is `false`, `0`, `no`, `off` or empty. A missing key or an
